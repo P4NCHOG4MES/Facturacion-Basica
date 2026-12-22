@@ -1,0 +1,41 @@
+@Facturacion_HostAddress = http://localhost:5114
+
+### Listar productos
+GET {{Facturacion_HostAddress}}/api/productos
+Accept: application/json
+
+### Crear producto
+POST {{Facturacion_HostAddress}}/api/productos
+Content-Type: application/json
+
+{
+  "nombre": "Teclado",
+  "descripcion": "Teclado mecánico",
+  "precio": 49.90,
+  "cantidad": 10,
+  "categoria": "Periféricos"
+}
+
+### Obtener por id
+GET {{Facturacion_HostAddress}}/api/productos/1
+
+### Filtrar por categoría
+GET {{Facturacion_HostAddress}}/api/productos/categoria/periféricos
+
+### Actualizar
+PUT {{Facturacion_HostAddress}}/api/productos/1
+Content-Type: application/json
+
+{
+  "nombre": "Teclado RGB",
+  "descripcion": "Teclado mecánico",
+  "precio": 59.90,
+  "cantidad": 10,
+  "categoria": "Periféricos"
+}
+
+### Ajustar stock (sumar o restar unidades)
+PATCH {{Facturacion_HostAddress}}/api/productos/1/stock?cantidadAjuste=-3
+
+### Eliminar
+DELETE {{Facturacion_HostAddress}}/api/productos/1

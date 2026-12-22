@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario Tech</title>
+<style>
+  :root {
+    --bg: #f3f5f8; --card: #ffffff; --texto: #1c2430; --suave: #657285; --borde: #dde3ea;
+    --azul: #2457d6; --azul-h: #1d47b0; --verde: #1b8a5a; --ambar: #b7791f; --rojo: #c53030;
+    --fila-h: #f7f9fc; --badge: #e8eefc; --badge-t: #2457d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f141b; --card: #171e28; --texto: #e6eaf0; --suave: #93a0b4; --borde: #2a3442;
+      --azul: #5b8cff; --azul-h: #7aa0ff; --verde: #3ccb8a; --ambar: #e0a944; --rojo: #f06a6a;
+      --fila-h: #1b2430; --badge: #22304a; --badge-t: #9db9ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--texto); }
+  .pagina { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+  header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 26px; }
+  header small { color: var(--suave); }
+  header a { color: var(--azul); text-decoration: none; margin-left: auto; font-size: 13px; }
+
+  .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .dato { background: var(--card); border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px; }
+  .dato span { display: block; color: var(--suave); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .dato strong { font-size: 24px; }
+  .dato.alerta strong { color: var(--ambar); }
+
+  .barra { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .barra input, .barra select { padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--card); color: var(--texto); font: inherit; }
+  .barra input[type=search] { flex: 1 1 260px; }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--borde); background: var(--card); color: var(--texto); padding: 9px 14px; }
+  button:hover { border-color: var(--azul); }
+  button.primario { background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 600; }
+  button.primario:hover { background: var(--azul-h); }
+  button.peligro:hover { border-color: var(--rojo); color: var(--rojo); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+
+  .tabla-caja { background: var(--card); border: 1px solid var(--borde); border-radius: 12px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 820px; }
+  th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--borde); vertical-align: middle; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); white-space: nowrap; user-select: none; }
+  th[data-campo] { cursor: pointer; }
+  th[data-campo]:hover { color: var(--azul); }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--fila-h); }
+  .num { text-align: right; white-space: nowrap; }
+  .nombre strong { display: block; }
+  .nombre small { color: var(--suave); }
+  .badge { background: var(--badge); color: var(--badge-t); border-radius: 999px; padding: 2px 10px; font-size: 12px; white-space: nowrap; }
+  .stock { display: inline-flex; align-items: center; gap: 6px; }
+  .stock button { padding: 2px 9px; line-height: 1.3; }
+  .stock b { min-width: 34px; text-align: center; }
+  .bajo b { color: var(--ambar); }
+  .agotado b { color: var(--rojo); }
+  .etiqueta { font-size: 11px; margin-left: 4px; }
+  .acciones { white-space: nowrap; text-align: right; }
+  .acciones button { padding: 5px 11px; margin-left: 4px; font-size: 13px; }
+  .vacio { text-align: center; color: var(--suave); padding: 36px 0; }
+
+  dialog { border: 1px solid var(--borde); border-radius: 14px; background: var(--card); color: var(--texto); padding: 0; width: min(480px, 94vw); }
+  dialog::backdrop { background: rgba(10, 15, 25, .55); }
+  dialog form { padding: 22px; display: grid; gap: 12px; }
+  dialog h2 { margin: 0 0 4px; font-size: 20px; }
+  dialog label { display: grid; gap: 4px; font-size: 13px; color: var(--suave); }
+  dialog input { padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--bg); color: var(--texto); font: inherit; }
+  dialog .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  dialog .pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+  .error-form { color: var(--rojo); font-size: 13px; min-height: 1em; }
+
+  #aviso { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 11px 18px; border-radius: 10px; color: #fff; background: var(--verde); box-shadow: 0 6px 24px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; }
+  #aviso.ver { opacity: 1; }
+  #aviso.mal { background: var(--rojo); }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header>
+    <h1>Inventario Tech</h1>
+    <small>Gestión de productos</small>
+    <a href="/api/productos" target="_blank" rel="noopener">Ver API (JSON)</a>
+  </header>
+
+  <section class="resumen">
+    <div class="dato"><span>Productos</span><strong id="r-productos">–</strong></div>
+    <div class="dato"><span>Unidades en stock</span><strong id="r-unidades">–</strong></div>
+    <div class="dato"><span>Valor del inventario</span><strong id="r-valor">–</strong></div>
+    <div class="dato alerta"><span>Stock bajo (5 o menos)</span><strong id="r-bajo">–</strong></div>
+  </section>
+
+  <section class="barra">
+    <input type="search" id="buscar" placeholder="Buscar por nombre, descripción o categoría…" autocomplete="off">
+    <select id="filtro-categoria"><option value="">Todas las categorías</option></select>
+    <button class="primario" id="nuevo">+ Nuevo producto</button>
+  </section>
+
+  <div class="tabla-caja">
+    <table>
+      <thead>
+        <tr>
+          <th data-campo="id">ID</th>
+          <th data-campo="nombre">Producto</th>
+          <th data-campo="categoria">Categoría</th>
+          <th data-campo="precio" class="num">Precio</th>
+          <th data-campo="cantidad">Stock</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="cuerpo"><tr><td colspan="6" class="vacio">Cargando…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<dialog id="dialogo">
+  <form id="formulario" method="dialog">
+    <h2 id="dialogo-titulo">Nuevo producto</h2>
+    <label>Nombre
+      <input name="nombre" required maxlength="120" autocomplete="off">
+    </label>
+    <label>Descripción
+      <input name="descripcion" maxlength="300" autocomplete="off">
+    </label>
+    <label>Categoría
+      <input name="categoria" list="categorias" maxlength="60" autocomplete="off">
+      <datalist id="categorias"></datalist>
+    </label>
+    <div class="fila">
+      <label>Precio (US$)
+        <input name="precio" type="number" min="0.01" step="0.01" required>
+      </label>
+      <label>Cantidad en stock
+        <input name="cantidad" type="number" min="0" step="1" required>
+      </label>
+    </div>
+    <div class="error-form" id="error-form"></div>
+    <div class="pie">
+      <button type="button" id="cancelar">Cancelar</button>
+      <button type="submit" class="primario" id="guardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="aviso" role="status"></div>
+
+<script>
+"use strict";
+
+const API = "/api/productos";
+const BAJO = 5;                                   // 5 unidades o menos = stock bajo
+const dinero = new Intl.NumberFormat("es-SV", { style: "currency", currency: "USD" });
+const entero = new Intl.NumberFormat("es-SV");
+
+let productos = [];
+let orden = { campo: "id", asc: true };
+let editandoId = null;                            // null = creando uno nuevo
+
+const $ = (id) => document.getElementById(id);
+
+// ---------- utilidades ----------
+function esc(texto) {
+  return String(texto ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+let temporizadorAviso;
+function aviso(mensaje, error = false) {
+  const el = $("aviso");
+  el.textContent = mensaje;
+  el.className = "ver" + (error ? " mal" : "");
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => { el.className = ""; }, 3200);
+}
+
+// Llama a la API; si responde con error lanza un Error con el mensaje del servidor.
+async function api(url, opciones) {
+  let respuesta;
+  try {
+    respuesta = await fetch(url, opciones);
+  } catch {
+    throw new Error("No se pudo conectar con el servidor.");
+  }
+  if (!respuesta.ok) {
+    let mensaje = "Error " + respuesta.status;
+    try {
+      const d = await respuesta.json();
+      if (d.errors) mensaje = Object.values(d.errors).flat().join(" ");
+      else if (d.detail) mensaje = d.detail;
+    } catch { /* la respuesta no traía JSON */ }
+    throw new Error(mensaje);
+  }
+  return respuesta.status === 204 ? null : respuesta.json();
+}
+
+// ---------- datos y pantalla ----------
+async function cargar() {
+  try {
+    productos = await api(API);
+  } catch (e) {
+    $("cuerpo").innerHTML = `<tr><td colspan="6" class="vacio">${esc(e.message)}</td></tr>`;
+    return;
+  }
+  llenarCategorias();
+  dibujar();
+}
+
+function llenarCategorias() {
+  const categorias = [...new Set(productos.map((p) => p.categoria).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "es"));
+  const filtro = $("filtro-categoria");
+  const actual = filtro.value;
+  filtro.innerHTML = '<option value="">Todas las categorías</option>' +
+    categorias.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  filtro.value = categorias.includes(actual) ? actual : "";
+  $("categorias").innerHTML = categorias.map((c) => `<option value="${esc(c)}">`).join("");
+}
+
+function visibles() {
+  const texto = $("buscar").value.trim().toLowerCase();
+  const categoria = $("filtro-categoria").value;
+  const lista = productos.filter((p) =>
+    (!categoria || p.categoria === categoria) &&
+    (!texto || `${p.nombre} ${p.descripcion} ${p.categoria}`.toLowerCase().includes(texto)));
+
+  const { campo, asc } = orden;
+  lista.sort((a, b) => {
+    const x = a[campo], y = b[campo];
+    const r = typeof x === "string" ? x.localeCompare(y, "es") : x - y;
+    return asc ? r : -r;
+  });
+  return lista;
+}
+
+function dibujar() {
+  // Resumen (sobre todo el inventario, no sobre el filtro)
+  $("r-productos").textContent = entero.format(productos.length);
+  $("r-unidades").textContent = entero.format(productos.reduce((s, p) => s + p.cantidad, 0));
+  $("r-valor").textContent = dinero.format(productos.reduce((s, p) => s + p.precio * p.cantidad, 0));
+  $("r-bajo").textContent = entero.format(productos.filter((p) => p.cantidad <= BAJO).length);
+
+  document.querySelectorAll("th[data-campo]").forEach((th) => {
+    const base = th.textContent.replace(/ [▲▼]$/, "");
+    th.textContent = th.dataset.campo === orden.campo ? `${base} ${orden.asc ? "▲" : "▼"}` : base;
+  });
+
+  const lista = visibles();
+  if (lista.length === 0) {
+    $("cuerpo").innerHTML = `<tr><td colspan="6" class="vacio">${
+      productos.length ? "Ningún producto coincide con la búsqueda." : "Todavía no hay productos. Crea el primero con «Nuevo producto»."}</td></tr>`;
+    return;
+  }
+
+  $("cuerpo").innerHTML = lista.map((p) => {
+    const clase = p.cantidad === 0 ? "agotado" : p.cantidad <= BAJO ? "bajo" : "";
+    const etiqueta = p.cantidad === 0 ? "Agotado" : p.cantidad <= BAJO ? "Bajo" : "";
+    return `<tr data-id="${p.id}">
+      <td>${p.id}</td>
+      <td class="nombre"><strong>${esc(p.nombre)}</strong><small>${esc(p.descripcion)}</small></td>
+      <td>${p.categoria ? `<span class="badge">${esc(p.categoria)}</span>` : ""}</td>
+      <td class="num">${dinero.format(p.precio)}</td>
+      <td><span class="stock ${clase}">
+        <button data-accion="menos" title="Restar 1" ${p.cantidad === 0 ? "disabled" : ""}>−</button>
+        <b>${entero.format(p.cantidad)}</b>
+        <button data-accion="mas" title="Sumar 1">+</button>
+        <span class="etiqueta">${etiqueta}</span>
+      </span></td>
+      <td class="acciones">
+        <button data-accion="editar">Editar</button>
+        <button data-accion="eliminar" class="peligro">Eliminar</button>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+// ---------- acciones sobre un producto ----------
+async function ajustarStock(id, delta) {
+  try {
+    const actualizado = await api(`${API}/${id}/stock?cantidadAjuste=${delta}`, { method: "PATCH" });
+    productos = productos.map((p) => (p.id === id ? actualizado : p));
+    dibujar();
+  } catch (e) {
+    aviso(e.message, true);
+  }
+}
+
+async function eliminar(id) {
+  const p = productos.find((x) => x.id === id);
+  if (!p || !confirm(`¿Eliminar «${p.nombre}»? Esta acción no se puede deshacer.`)) return;
+  try {
+    await api(`${API}/${id}`, { method: "DELETE" });
+    aviso("Producto eliminado.");
+    await cargar();
+  } catch (e) {
+    aviso(e.message, true);
+  }
+}
+
+// ---------- formulario (crear / editar) ----------
+function abrirFormulario(producto) {
+  editandoId = producto ? producto.id : null;
+  const f = $("formulario");
+  f.reset();
+  $("dialogo-titulo").textContent = producto ? "Editar producto" : "Nuevo producto";
+  $("error-form").textContent = "";
+  if (producto) {
+    f.nombre.value = producto.nombre;
+    f.descripcion.value = producto.descripcion;
+    f.categoria.value = producto.categoria;
+    f.precio.value = producto.precio;
+    f.cantidad.value = producto.cantidad;
+  }
+  $("dialogo").showModal();
+  f.nombre.focus();
+}
+
+async function guardar(evento) {
+  evento.preventDefault();
+  const f = $("formulario");
+  const datos = {
+    nombre: f.nombre.value.trim(),
+    descripcion: f.descripcion.value.trim(),
+    categoria: f.categoria.value.trim(),
+    precio: Number(f.precio.value),
+    cantidad: Number(f.cantidad.value),
+  };
+  $("guardar").disabled = true;
+  try {
+    const editando = editandoId !== null;
+    await api(editando ? `${API}/${editandoId}` : API, {
+      method: editando ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+    $("dialogo").close();
+    aviso(editando ? "Cambios guardados." : "Producto creado.");
+    await cargar();
+  } catch (e) {
+    $("error-form").textContent = e.message;     // se queda abierto para corregir
+  } finally {
+    $("guardar").disabled = false;
+  }
+}
+
+// ---------- eventos ----------
+$("nuevo").addEventListener("click", () => abrirFormulario(null));
+$("cancelar").addEventListener("click", () => $("dialogo").close());
+$("formulario").addEventListener("submit", guardar);
+$("buscar").addEventListener("input", dibujar);
+$("filtro-categoria").addEventListener("change", dibujar);
+
+document.querySelector("thead").addEventListener("click", (e) => {
+  const th = e.target.closest("th[data-campo]");
+  if (!th) return;
+  orden = { campo: th.dataset.campo, asc: orden.campo === th.dataset.campo ? !orden.asc : true };
+  dibujar();
+});
+
+$("cuerpo").addEventListener("click", (e) => {
+  const boton = e.target.closest("button[data-accion]");
+  if (!boton) return;
+  const id = Number(boton.closest("tr").dataset.id);
+  switch (boton.dataset.accion) {
+    case "mas": ajustarStock(id, 1); break;
+    case "menos": ajustarStock(id, -1); break;
+    case "editar": abrirFormulario(productos.find((p) => p.id === id)); break;
+    case "eliminar": eliminar(id); break;
+  }
+});
+
+cargar();
+</script>
+</body>
+</html>
